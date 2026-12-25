@@ -9,15 +9,15 @@ header,.row,footer,.tools{display:flex;align-items:center;gap:10px}header{paddin
 #draft{display:flex;gap:5px;overflow:auto}#draft button{display:flex;align-items:center;padding:4px;background:#edf4ef}#draft img,#draft video{width:52px;height:52px;object-fit:cover;border-radius:9px}.media{margin:8px 0}.media img,.media video[src]{display:block;max-width:min(100%,450px);max-height:48vh;border-radius:12px}.media video:not([src]){display:none}.media a{display:block;color:#096352;cursor:pointer;padding:6px;font-size:14px}#attach{font-size:24px;background:#edf5f1;color:#106957;padding:3px 12px;cursor:pointer}#pick{display:none}footer textarea{padding:9px 5px}
 </style>
 <main><header><i>&gt;_</i><div><b>随行 · Codex</b><small id="project">电脑远程助手</small></div><button id="fresh" hidden>＋ 新对话</button><button id="settings" hidden>改码</button><button id="exitBtn" hidden>退出</button></header>
-<form id="pair"><span class="tag">POCKET / CODEX</span><h2>与电脑配对</h2><small>输入电脑启动窗口中显示的配对码，连接到当前工作区。</small><label for="key">配对码</label><input id="key" type="password" placeholder="输入配对码" required autocomplete="off" autocapitalize="none"><button class="primary">连接电脑　→</button><small id="hint">首次连接请核对电脑窗口中的证书指纹。</small></form>
-<button hidden id="access" style="margin:8px 0 0;padding:6px;background:#e2eee8;color:#164e42"></button><section id="feed" hidden><div id="empty"><span class="tag">WORKSPACE</span><h2>今天想做什么？</h2><small>点下方 ＋ 添加图片或视频。视频按时间抽取 6 帧，不含音频。</small><button>介绍这个项目的目录结构</button><button>检查最近改动，列出需要注意的问题</button></div><div id="messages"></div></section>
+<form id="pair"><span class="tag">POCKET / CODEX</span><h2>与电脑配对</h2><small>输入电脑启动窗口中显示的配对码，连接到当前工作区。</small><label for="key">配对码</label><input id="key" type="password" placeholder="输入配对码" required autocomplete="off" autocapitalize="none"><button class="primary">连接电脑　→</button><small id="hint">HTTP 明文传输，请仅在可信私人网络使用。</small></form>
+<div style="display:flex;gap:8px"><button hidden id="historyBtn" style="margin:8px 0 0;padding:6px 14px">历史对话</button><button hidden id="access" style="flex:1;margin:8px 0 0;padding:6px;background:#e2eee8;color:#164e42"></button></div><section id="feed" hidden><div id="empty"><span class="tag">WORKSPACE</span><h2>今天想做什么？</h2><small>点下方 ＋ 添加图片或视频。视频按时间抽取 6 帧，不含音频。</small><button>介绍这个项目的目录结构</button><button>检查最近改动，列出需要注意的问题</button></div><div id="messages"></div></section>
 <div id="error" role="alert"></div><div id="state"></div><div hidden id="bar"><div class="tools"><label>模型<select id="model"></select></label><label>思考强度<select id="effort"></select></label></div><div id="draft"></div><footer><input id="pick" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov" multiple><button id="attach" aria-label="添加图片或视频" title="添加图片或视频">＋</button><textarea id="task" rows="2" maxlength="10000" placeholder="发任务或点 ＋ 添加附件…"></textarea><button id="send" class="primary">发送 ↑</button><button id="stop" hidden>停止</button></footer></div></main>
-<dialog id="dialog"><form id="change"><h2>更改配对码</h2><small>可自由设置，空格也算字符。保存后其他设备需重新配对，重启服务会生成新码。</small><input id="code" type="password" required placeholder="新配对码" autocomplete="new-password"><input id="again" type="password" required placeholder="再次输入" autocomplete="new-password"><div id="warn"></div><div class="row"><button type="button" id="cancel">取消</button><button class="primary">保存并生效</button></div></form></dialog>
+<dialog id="past" style="max-height:75dvh;overflow:auto"><button id="closePast" style="float:right">关闭</button><h2>历史对话</h2><small>切换后所有配对设备都会进入该对话。</small><div id="chatList"></div></dialog><dialog id="dialog"><form id="change"><h2>更改配对码</h2><small>可自由设置，空格也算字符。保存后其他设备需重新配对，重启服务会生成新码。</small><input id="code" type="password" required placeholder="新配对码" autocomplete="new-password"><input id="again" type="password" required placeholder="再次输入" autocomplete="new-password"><div id="warn"></div><div class="row"><button type="button" id="cancel">取消</button><button class="primary">保存并生效</button></div></form></dialog>
 <script>
 
 const $=s=>document.getElementById(s)
 let token='',pending=false,last='',online=false
-if(location.protocol==='file:')$('hint').textContent='请在电脑双击 Start.cmd，然后在浏览器打开窗口显示的 HTTPS 地址。'
+if(location.protocol==='file:')$('hint').textContent='请在电脑双击 Start.cmd，然后在浏览器打开窗口显示的 HTTP 地址。'
 $('access').onclick=()=>alert('权限由电脑端控制。停止任务并保存需要的附件后，在电脑启动窗口按 Ctrl+C，重新打开新版 Start.cmd，按 1 只读、2 项目读写、3 完全访问。重启后需重新配对。')
 const local=location.origin==='http://127.0.0.1:8744'
 if(local)$('hint').textContent='已连接本机服务。配对成功后，可在右上角更改配对码。'
@@ -32,9 +32,9 @@ function loadModels(s){
  function save(){try{localStorage.pocketSettings=JSON.stringify({model:model.value,effort:effort.value})}catch{}}
  function levels(){
  const m=s.models.find(m=>m.id===model.value)
- effort.replaceChildren(new Option('默认',''))
+ effort.replaceChildren(new Option('默认（低）',''))
  for(const level of m?.levels||[])effort.add(new Option(labels[level]||level,level))
- const preferred=model.value===saved.model?saved.effort:model.value===s.defaultModel?s.defaultEffort:m?.effort
+ const preferred=m?.levels.includes('low')?'low':m?.effort
  effort.value=m?.levels.includes(preferred)?preferred:''
  effort.disabled=!m
  }
@@ -124,21 +124,36 @@ function mount(a,m){
 }
 
 $('attach').onclick=()=>$('pick').click()
-async function api(action){
+let chats=[],currentChat=''
+$('closePast').onclick=()=>$('past').close()
+$('historyBtn').onclick=()=>{
+ const list=$('chatList');list.replaceChildren()
+ if(!chats.length)list.textContent='还没有历史对话'
+ for(const h of chats){
+ const b=document.createElement('button'),date=document.createElement('small')
+ b.style.cssText='width:100%;text-align:left;margin-top:10px;background:#edf5f1;overflow-wrap:anywhere'
+ date.textContent=new Date(h.time).toLocaleString()+(h.id===currentChat?' · 当前':'')
+ b.append(h.title,date);b.onclick=()=>api('open',h.id);list.append(b)
+ }
+ $('past').showModal()
+}
+async function api(action,chatId){
  if(pending){if(action!=='state')$('error').textContent='正在同步，请稍后重试';return}
  pending=true;$('attach').disabled=true;$('send').disabled=true
  try{
  const attachments=action==='send'?await transfer():[]
- const r=await fetch('/api',{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(token),'Content-Type':'application/json'},body:JSON.stringify({action,attachments,model:$('model').value,effort:$('effort').value,code:action==='pair'?$('code').value:undefined,prompt:action==='send'?($('task').value.trim()||'请描述这些附件的内容'):''}),signal:AbortSignal.timeout(10000)})
+ const r=await fetch('/api',{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(token),'Content-Type':'application/json'},body:JSON.stringify({action,chatId,attachments,model:$('model').value,effort:$('effort').value,code:action==='pair'?$('code').value:undefined,prompt:action==='send'?($('task').value.trim()||'请描述这些附件的内容'):''}),signal:AbortSignal.timeout(10000)})
  const s=await r.json()
- if(!r.ok){if(action==='pair')$('warn').textContent=s;if(r.status===401){online=false;token='';$('access').hidden=true;$('settings').hidden=true;$('dialog').close();$('pair').hidden=false;for(const id of ['feed','bar','fresh','exitBtn'])$(id).hidden=true;$('project').textContent='连接你的电脑';$('state').textContent=''}throw Error(s)}
+ if(!r.ok){if(action==='pair')$('warn').textContent=s;if(r.status===401){online=false;token='';$('past').close();$('historyBtn').hidden=true;$('access').hidden=true;$('settings').hidden=true;$('dialog').close();$('pair').hidden=false;for(const id of ['feed','bar','fresh','exitBtn'])$(id).hidden=true;$('project').textContent='连接你的电脑';$('state').textContent=''}throw Error(s)}
  if(action==='pair'){token=$('code').value;$('dialog').close();$('change').reset()}
  if(!online)loadModels(s)
+ chats=s.chats;currentChat=s.current;$('historyBtn').hidden=false
+ if(action==='open'){$('past').close();last='';clearDraft();$('task').value=''}
  $('settings').hidden=!local
  online=true;$('error').textContent='';$('pair').hidden=true;$('key').value=''
  for(const id of ['feed','bar','fresh','exitBtn'])$(id).hidden=false
  $('project').textContent=s.project; $('access').hidden=false;$('access').textContent='当前权限 · '+(s.mode==='read-only'?'只读':s.mode==='danger-full-access'?'完全访问':'项目读写')
- $('state').textContent='● 已连接　'+s.status
+ $('state').textContent='● 已连接　'+s.status+(s.busy?' · 思考强度 '+(labels[s.activeEffort]||s.activeEffort):'')
  $('fresh').disabled=s.busy;$('send').hidden=s.busy;$('stop').hidden=!s.busy
  if(action==='send'||action==='new'){$('task').value='';clearDraft()}
  const hash=JSON.stringify(s.log)
@@ -158,9 +173,10 @@ $('pair').onsubmit=e=>{e.preventDefault();token=$('key').value;api('state')}
 $('exitBtn').onclick=()=>location.reload()
 $('send').onclick=()=>{if(selected.length||$('task').value.trim())api('send')}
 $('stop').onclick=()=>api('stop')
-$('fresh').onclick=()=>{if(confirm('开启新对话？当前记录将从本页面清除。'))api('new')}
+$('fresh').onclick=()=>{if(confirm('开启新对话？可在历史对话中重新打开当前记录。'))api('new')}
 document.querySelectorAll('#empty button').forEach(b=>b.onclick=()=>{$('task').value=b.textContent;$('task').focus()})
 setInterval(()=>{if(online&&!document.hidden)api('state')},1800)
 </script></html>
+
 
 
