@@ -1,0 +1,8 @@
+/Project/
+*.zip
+*.pem
+*.key
+*.pfx
+*.log
+.env*
+node_modules/

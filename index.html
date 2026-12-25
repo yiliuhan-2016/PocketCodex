@@ -1,0 +1,166 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>随行 · Codex</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172c30;background:radial-gradient(ellipse at 18% 0,#dcf5e9,transparent 56%),#f4f6f3;font:15px/1.6 system-ui,sans-serif}main{height:100vh;height:100dvh;max-width:850px;margin:auto;padding:0 18px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header,.row,footer,.tools{display:flex;align-items:center;gap:10px}header{padding:20px 0;border-bottom:1px solid #163a3417}header div{flex:1;min-width:0}b{font-size:18px}small,label{font-size:13px;color:#536b68;display:block}i{background:#103f39;color:#94f2c7;font:bold 19px monospace;border-radius:15px;padding:12px}button,input,textarea,select{font:inherit;border:0;color:inherit;background:white;border-radius:13px;padding:11px 14px;min-width:0}button{cursor:pointer;font-weight:550}button:hover{filter:brightness(.96)}button:disabled{opacity:.5}button.primary{background:#106957;color:white}input,textarea{width:100%;font-size:16px;resize:none}input{background:#f2f6f4;border:1px solid #e2ebe6;margin:8px 0 18px}textarea{outline:0}textarea:focus-visible{outline:2px solid #a3daca}
+#pair,dialog{width:min(100%,418px);margin:auto;background:white;padding:30px;border:1px solid #e4ebe6;border-radius:26px;box-shadow:0 20px 68px #143e3712;color:inherit}dialog::backdrop{background:#11352f66}h2{margin:6px 0;font-size:25px}#pair label{margin-top:22px;font-weight:bold}#hint{margin-top:16px}#pair .primary{width:100%;padding:14px}.tag{color:#12715c;letter-spacing:2px;font:bold 12px monospace}
+#feed{flex:1;overflow:auto;padding:20px 0;scrollbar-width:thin}article{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px 18px;margin:0 0 15px;border-radius:6px 18px 18px;background:white;width:fit-content;max-width:96%}article.me{background:#d2f5e5;margin-left:auto;border-radius:18px 6px 18px 18px}article.detail{font:13px/1.6 monospace;background:#e7ede9}article small{font-weight:bold;color:#12715c;margin-bottom:4px}
+#bar{background:white;border:1px solid #d7e4dd;border-radius:21px;padding:8px;box-shadow:0 8px 24px #153b3009}.tools{padding:5px;gap:8px}.tools label{flex:1;min-width:0;padding:6px 10px;background:#f1f6f3;border-radius:12px;font-size:11px}.tools label:first-child{flex:1.55}select{display:block;width:100%;background:transparent;padding:0;color:#143d35;font-size:14px;font-weight:600}footer button{flex:none}#state{padding:7px;color:#106957;font-size:13px}#error,#warn{color:#ab3925}#stop{background:#ffe6df;color:#9c3421}#empty{margin:8vh 4% 0}#empty button{display:block;margin:10px 0;text-align:left;font-weight:400}#empty button:before{content:'↗';color:#12715c;margin-right:12px}#project{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}[hidden]{display:none!important}
+@media(max-width:550px){main{padding-inline:12px}header{gap:6px;padding:13px 0}header button{padding:9px;font-size:13px}header b{font-size:16px}i{padding:9px}#pair{padding:24px}#empty{margin-top:4vh}.tools label{padding:5px}select{font-size:13px}}@media(max-height:540px){main{height:auto;min-height:100dvh}#feed{max-height:50vh}}
+#draft{display:flex;gap:5px;overflow:auto}#draft button{display:flex;align-items:center;padding:4px;background:#edf4ef}#draft img,#draft video{width:52px;height:52px;object-fit:cover;border-radius:9px}.media{margin:8px 0}.media img,.media video[src]{display:block;max-width:min(100%,450px);max-height:48vh;border-radius:12px}.media video:not([src]){display:none}.media a{display:block;color:#096352;cursor:pointer;padding:6px;font-size:14px}#attach{font-size:24px;background:#edf5f1;color:#106957;padding:3px 12px;cursor:pointer}#pick{display:none}footer textarea{padding:9px 5px}
+</style>
+<main><header><i>&gt;_</i><div><b>随行 · Codex</b><small id="project">电脑远程助手</small></div><button id="fresh" hidden>＋ 新对话</button><button id="settings" hidden>改码</button><button id="exitBtn" hidden>退出</button></header>
+<form id="pair"><span class="tag">POCKET / CODEX</span><h2>与电脑配对</h2><small>输入电脑启动窗口中显示的配对码，连接到当前工作区。</small><label for="key">配对码</label><input id="key" type="password" placeholder="输入配对码" required autocomplete="off" autocapitalize="none"><button class="primary">连接电脑　→</button><small id="hint">首次连接请核对电脑窗口中的证书指纹。</small></form>
+<button hidden id="access" style="margin:8px 0 0;padding:6px;background:#e2eee8;color:#164e42"></button><section id="feed" hidden><div id="empty"><span class="tag">WORKSPACE</span><h2>今天想做什么？</h2><small>点下方 ＋ 添加图片或视频。视频按时间抽取 6 帧，不含音频。</small><button>介绍这个项目的目录结构</button><button>检查最近改动，列出需要注意的问题</button></div><div id="messages"></div></section>
+<div id="error" role="alert"></div><div id="state"></div><div hidden id="bar"><div class="tools"><label>模型<select id="model"></select></label><label>思考强度<select id="effort"></select></label></div><div id="draft"></div><footer><input id="pick" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.mov" multiple><button id="attach" aria-label="添加图片或视频" title="添加图片或视频">＋</button><textarea id="task" rows="2" maxlength="10000" placeholder="发任务或点 ＋ 添加附件…"></textarea><button id="send" class="primary">发送 ↑</button><button id="stop" hidden>停止</button></footer></div></main>
+<dialog id="dialog"><form id="change"><h2>更改配对码</h2><small>可自由设置，空格也算字符。保存后其他设备需重新配对，重启服务会生成新码。</small><input id="code" type="password" required placeholder="新配对码" autocomplete="new-password"><input id="again" type="password" required placeholder="再次输入" autocomplete="new-password"><div id="warn"></div><div class="row"><button type="button" id="cancel">取消</button><button class="primary">保存并生效</button></div></form></dialog>
+<script>
+
+const $=s=>document.getElementById(s)
+let token='',pending=false,last='',online=false
+if(location.protocol==='file:')$('hint').textContent='请在电脑双击 Start.cmd，然后在浏览器打开窗口显示的 HTTPS 地址。'
+$('access').onclick=()=>alert('权限由电脑端控制。停止任务并保存需要的附件后，在电脑启动窗口按 Ctrl+C，重新打开新版 Start.cmd，按 1 只读、2 项目读写、3 完全访问。重启后需重新配对。')
+const local=location.origin==='http://127.0.0.1:8744'
+if(local)$('hint').textContent='已连接本机服务。配对成功后，可在右上角更改配对码。'
+const labels={minimal:'最低',low:'低',medium:'中',high:'高',xhigh:'很高',max:'最大',ultra:'超高',persistent:'持续',none:'无'}
+function loadModels(s){
+ const model=$('model'),effort=$('effort')
+ let saved={}
+ try{saved=JSON.parse(localStorage.pocketSettings||'{}')||{}}catch{}
+ model.replaceChildren(new Option('跟随电脑',''))
+ for(const m of s.models)model.add(new Option(m.name,m.id))
+ model.value=s.models.some(m=>m.id===saved.model)?saved.model:s.models.some(m=>m.id===s.defaultModel)?s.defaultModel:''
+ function save(){try{localStorage.pocketSettings=JSON.stringify({model:model.value,effort:effort.value})}catch{}}
+ function levels(){
+ const m=s.models.find(m=>m.id===model.value)
+ effort.replaceChildren(new Option('默认',''))
+ for(const level of m?.levels||[])effort.add(new Option(labels[level]||level,level))
+ const preferred=model.value===saved.model?saved.effort:model.value===s.defaultModel?s.defaultEffort:m?.effort
+ effort.value=m?.levels.includes(preferred)?preferred:''
+ effort.disabled=!m
+ }
+ levels();model.onchange=()=>{levels();save()};effort.onchange=save
+}
+$('settings').onclick=()=>{$('warn').textContent='';$('dialog').showModal()}
+$('cancel').onclick=()=>{$('change').reset();$('dialog').close()}
+$('change').onsubmit=e=>{e.preventDefault();if($('code').value!==$('again').value){$('warn').textContent='两次输入不同';return}api('pair')}
+
+const selected=[],cache=new Map()
+function clearDraft(){
+ for(const a of selected)URL.revokeObjectURL(a.url)
+ selected.length=0;$('draft').replaceChildren()
+}
+function showDraft(){
+ $('draft').replaceChildren()
+ selected.forEach((a,i)=>{
+ const tile=document.createElement('button'),el=document.createElement(a.file.type.startsWith('video/')?'video':'img')
+ el.src=a.url;el.muted=true;el.playsInline=true;tile.title='移除 '+a.file.name;tile.append(el,' ×');tile.onclick=()=>{if(pending)return;URL.revokeObjectURL(a.url);selected.splice(i,1);showDraft()}
+ $('draft').append(tile)
+ })
+}
+$('pick').onchange=e=>{
+ $('error').textContent=''
+ for(const file of e.target.files){
+ if(selected.length>=4||file.size>104857600){$('error').textContent='每次最多 4 件，每件不超过 100 MB';break}
+ selected.push({file,url:URL.createObjectURL(file)})
+ }
+ e.target.value='';showDraft()
+}
+function waitFor(el,event){
+ return new Promise((resolve,reject)=>{
+ const timer=setTimeout(fail,20000)
+ function fail(){clearTimeout(timer);reject(Error('视频无法解码，请转换为 H.264 MP4 后重试'))}
+ el.onerror=fail;el['on'+event]=()=>{clearTimeout(timer);resolve()}
+ })
+}
+async function frames(url){
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto'
+ const ready=waitFor(v,'loadedmetadata');v.src=url
+ try{
+ await ready
+ if(!Number.isFinite(v.duration)||!v.duration||!v.videoWidth)throw Error('无法读取视频时长')
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+ const w=Math.round(540*Math.min(1,v.videoWidth/v.videoHeight)),h=Math.round(w*v.videoHeight/v.videoWidth)
+ canvas.width=w*3;canvas.height=h*2
+ for(let i=0;i<6;i++){
+ const seek=waitFor(v,'seeked');v.currentTime=(i+.5)*v.duration/6;await seek
+ const x=i%3*w,y=Math.floor(i/3)*h
+ ctx.drawImage(v,x,y,w,h);ctx.fillStyle='#000b';ctx.fillRect(x,y,100,26);ctx.fillStyle='white';ctx.font='16px sans-serif';ctx.fillText(v.currentTime.toFixed(1)+' s',x+6,y+19)
+ }
+ return await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('视频抽帧失败')),'image/jpeg',.9))
+ }finally{v.removeAttribute('src');v.load()}
+}
+async function upload(blob){
+ const r=await fetch('/upload',{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(token)},body:blob})
+ const m=await r.json();if(!r.ok)throw Error(m);return m
+}
+async function transfer(){
+ const attachments=[]
+ for(const [i,a] of selected.entries()){
+ $('state').textContent='处理附件 '+(i+1)+' / '+selected.length
+ if(!a.meta)a.meta=await upload(a.file)
+ if(a.meta.type.startsWith('video/')&&!a.preview)a.preview=(await upload(await frames(a.url))).id
+ attachments.push({id:a.meta.id,preview:a.preview})
+ }
+ return attachments
+}
+function mount(a,m){
+ const box=document.createElement('div'),video=m.type.startsWith('video/'),el=document.createElement(video?'video':'img'),link=document.createElement('a')
+ box.className='media';a.append(box);box.append(el,link)
+ if(video){el.controls=true;el.playsInline=true;el.preload='metadata'}
+ async function load(){
+ link.textContent='加载中…';link.onclick=null
+ try{
+ if(!cache.has(m.id)){
+ const r=await fetch('/media/'+m.id,{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(token)}})
+ if(!r.ok)throw Error()
+ const blob=await r.blob();if(!box.isConnected)return
+ cache.set(m.id,URL.createObjectURL(blob))
+ }
+ el.src=link.href=cache.get(m.id);link.download=m.name;link.textContent='↓ 下载'+(video?'视频':'图片')+' · '+(m.size/1048576).toFixed(2)+' MB'
+ }catch{link.textContent='加载失败，点此重试';link.onclick=load}
+ }
+ if(video&&!cache.has(m.id)){link.textContent='▶ 加载视频 · '+(m.size/1048576).toFixed(1)+' MB';link.onclick=load}
+ else load()
+}
+
+$('attach').onclick=()=>$('pick').click()
+async function api(action){
+ if(pending){if(action!=='state')$('error').textContent='正在同步，请稍后重试';return}
+ pending=true;$('attach').disabled=true;$('send').disabled=true
+ try{
+ const attachments=action==='send'?await transfer():[]
+ const r=await fetch('/api',{method:'POST',headers:{Authorization:'Bearer '+encodeURIComponent(token),'Content-Type':'application/json'},body:JSON.stringify({action,attachments,model:$('model').value,effort:$('effort').value,code:action==='pair'?$('code').value:undefined,prompt:action==='send'?($('task').value.trim()||'请描述这些附件的内容'):''}),signal:AbortSignal.timeout(10000)})
+ const s=await r.json()
+ if(!r.ok){if(action==='pair')$('warn').textContent=s;if(r.status===401){online=false;token='';$('access').hidden=true;$('settings').hidden=true;$('dialog').close();$('pair').hidden=false;for(const id of ['feed','bar','fresh','exitBtn'])$(id).hidden=true;$('project').textContent='连接你的电脑';$('state').textContent=''}throw Error(s)}
+ if(action==='pair'){token=$('code').value;$('dialog').close();$('change').reset()}
+ if(!online)loadModels(s)
+ $('settings').hidden=!local
+ online=true;$('error').textContent='';$('pair').hidden=true;$('key').value=''
+ for(const id of ['feed','bar','fresh','exitBtn'])$(id).hidden=false
+ $('project').textContent=s.project; $('access').hidden=false;$('access').textContent='当前权限 · '+(s.mode==='read-only'?'只读':s.mode==='danger-full-access'?'完全访问':'项目读写')
+ $('state').textContent='● 已连接　'+s.status
+ $('fresh').disabled=s.busy;$('send').hidden=s.busy;$('stop').hidden=!s.busy
+ if(action==='send'||action==='new'){$('task').value='';clearDraft()}
+ const hash=JSON.stringify(s.log)
+ if(hash!==last){
+ last=hash;const f=$('feed'),bottom=f.scrollHeight-f.scrollTop-f.clientHeight<90
+ $('empty').hidden=!!s.log.length;const keep=new Set(s.log.flatMap(m=>(m.media||[]).map(x=>x.id)))
+ for(const [id,url] of cache)if(!keep.has(id)){URL.revokeObjectURL(url);cache.delete(id)}
+ const existing=Array.from($('messages').children);let idx=0
+ for(const m of s.log){const key=JSON.stringify(m),old=existing[idx++];if(old?.key===key)continue;let a=document.createElement('article'),l=document.createElement('small');l.textContent=m.role;a.append(l,document.createTextNode(m.text));a.className=m.role==='我'?'me':m.role==='Codex'?'':'detail';a.key=key;if(old)old.replaceWith(a);else $('messages').append(a);for(const item of m.media||[])mount(a,item)}
+ existing.slice(idx).forEach(n=>n.remove())
+ if(bottom||action==='send')f.scrollTop=f.scrollHeight
+ }
+ }catch(e){$('error').textContent=e instanceof TypeError||e.name==='TimeoutError'?'连接中断，请检查电脑服务和网络。发送前请先确认任务状态。':e.message;$('state').textContent=''}
+ finally{pending=false;$('attach').disabled=false;$('send').disabled=false}
+}
+$('pair').onsubmit=e=>{e.preventDefault();token=$('key').value;api('state')}
+$('exitBtn').onclick=()=>location.reload()
+$('send').onclick=()=>{if(selected.length||$('task').value.trim())api('send')}
+$('stop').onclick=()=>api('stop')
+$('fresh').onclick=()=>{if(confirm('开启新对话？当前记录将从本页面清除。'))api('new')}
+document.querySelectorAll('#empty button').forEach(b=>b.onclick=()=>{$('task').value=b.textContent;$('task').focus()})
+setInterval(()=>{if(online&&!document.hidden)api('state')},1800)
+</script></html>
+
+
